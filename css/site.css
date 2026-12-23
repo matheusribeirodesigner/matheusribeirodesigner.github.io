@@ -95,7 +95,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .kv__frame { display: block; }
 .live .kv__frame { position: absolute; left: 50%; top: 46%; will-change: transform; pointer-events: none; }
 .live .kv__frame > * { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: none; pointer-events: auto; }
-.live .stage__pin::after { content: ''; position: absolute; inset: 0 0 auto; height: 120px; background: linear-gradient(var(--bg-hero) 35%, transparent); pointer-events: none; }
+.live .stage__pin::after { content: ''; position: absolute; inset: 0 0 auto; height: 120px; background: linear-gradient(var(--bg-hero) 58%, transparent); pointer-events: none; }
 .kv__bar { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
 .live .kv__bar { position: absolute; left: var(--pad); right: var(--pad); bottom: 32px; }
 .kv__title { font-weight: 700; font-size: clamp(22px, 2.4vw, 34px); line-height: 1.15; }
