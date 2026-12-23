@@ -292,8 +292,9 @@
   paintHeader();
 
   /* ================= Processo: o símbolo se completa ================= */
-  // Partes do traçado original por etapa: contorno, cachos, rosto, detalhes.
-  const STEP_OF = (i) => (i === 19 ? 0 : [16, 22].includes(i) ? 2 : [13, 15, 21, 23].includes(i) ? 3 : 1);
+  // Partes do traçado original por etapa: contorno, cachos, rosto inteiro e, no ajuste fino, o brinco.
+  // Pele, testa, lentes e dentes são peças separadas no vetor: entram sempre juntas, na mesma cor.
+  const STEP_OF = (i) => (i === 19 ? 0 : i === 23 ? 3 : [13, 15, 16, 21, 22].includes(i) ? 2 : 1);
   const mascot = $('#mascot');
   const mascotPaths = LOGO.parts.slice(0, 24).map(([x, y, d]) => {
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -307,7 +308,7 @@
   const steps = $$('#steps li');
   function setStep(n) {
     steps.forEach((s, i) => s.classList.toggle('is-on', i === n));
-    mascotPaths.forEach((p, i) => { p.style.opacity = STEP_OF(i) <= n ? 1 : 0.1; });
+    mascotPaths.forEach((p, i) => { p.style.opacity = STEP_OF(i) <= n ? 1 : 0; });
   }
   setStep(0);
   steps.forEach((s, i) => ScrollTrigger.create({ trigger: s, start: 'top 60%', end: 'bottom 60%', onToggle: (t) => t.isActive && setStep(i) }));

@@ -11,7 +11,7 @@
   --display: Archivo, 'Arial Black', sans-serif;
   --body: Manrope, system-ui, sans-serif;
   --pad: 48px;
-  --hh: 124px; /* altura do header: logo de 200px com respiro */
+  --hh: 100px; /* altura do header: símbolo de 72px com respiro */
   /* uma família de curvas para o site inteiro */
   --ease-in-view: cubic-bezier(.18, 0, .15, 1);
   --ease-move: cubic-bezier(.65, 0, .35, 1);
@@ -57,14 +57,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .line > span { display: block; }
 
 /* ---------- Header ----------
-   Logo completo, no tamanho mínimo da marca (200px). O header sai de cena ao
+   Símbolo sozinho; o logo completo fica na abertura e no rodapé. O header sai de cena ao
    descer e volta ao subir, para não disputar espaço com as peças. */
 .header { position: fixed; z-index: 40; inset: 0 0 auto; height: var(--hh); display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 0 var(--pad); transition: transform .5s var(--ease-out); }
 .header.is-away { transform: translateY(-101%); transition: transform .3s cubic-bezier(.7, 0, .84, 0); }
 .header::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -24px; background: linear-gradient(var(--bg-hero) 55%, transparent); pointer-events: none; }
 .header.is-solid::before { inset: 0; background: var(--bg); border-bottom: 1px solid var(--border); }
 .header__brand { display: block; flex: none; }
-.header__brand img { width: 200px; height: auto; }
+.header__brand img { width: auto; height: 72px; }
 .live .header__brand { opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
 .live .header.has-brand .header__brand, .live .header__brand:focus-visible { opacity: 1; visibility: visible; }
 .nav { display: flex; align-items: center; gap: 12px; margin-left: auto; }
@@ -82,7 +82,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (max-width: 860px) {
   .menu-btn { display: block; margin-left: auto; }
   .header__brand { position: relative; z-index: 2; }
-  .nav { position: absolute; inset: 0 0 auto; height: 100vh; height: 100dvh; margin: 0; background: var(--bg-hero); flex-direction: column; align-items: flex-start; gap: 0; padding: 144px var(--pad) 32px; overflow-y: auto; clip-path: inset(0 0 100% 0); visibility: hidden; transition: clip-path .4s cubic-bezier(.7, 0, .84, 0), visibility 0s .4s; }
+  .nav { position: absolute; inset: 0 0 auto; height: 100vh; height: 100dvh; margin: 0; background: var(--bg-hero); flex-direction: column; align-items: flex-start; gap: 0; padding: 120px var(--pad) 32px; overflow-y: auto; clip-path: inset(0 0 100% 0); visibility: hidden; transition: clip-path .4s cubic-bezier(.7, 0, .84, 0), visibility 0s .4s; }
   .nav.is-open { clip-path: inset(0); visibility: visible; transition: clip-path .65s var(--ease-move); }
   .nav > a { width: 100%; padding: 15px 0; border-top: 1px solid var(--border); font: 700 clamp(24px, 7.4vw, 36px)/1.2 var(--display); font-stretch: 125%; }
   .nav > a::after { display: none; }
@@ -193,7 +193,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .live .process__steps li.is-on { opacity: 1; }
 @media (max-width: 760px) {
   .process__wrap { grid-template-columns: 1fr; gap: 40px; }
-  .process__art { position: sticky; top: 80px; background: var(--bg); padding-bottom: 16px; z-index: 1; }
+  .process__art { position: sticky; top: 0; background: var(--bg); padding: 20px 0 16px; z-index: 1; transition: top .4s var(--ease-out); }
+  .header-on .process__art { top: var(--hh); }
   .process__art svg { width: 150px; }
   .live .process__art svg { position: static; }
   .live .process__steps li { min-height: 34vh; }
