@@ -81,7 +81,8 @@
 
   const filters = $('#filters');
   filters.append(...[['', 'Tudo'], ...Object.entries(CATS)].map(([id, name]) => {
-    const b = el('button', { type: 'button', textContent: name });
+    const n = CASES.filter((c) => !id || c.cats.includes(id)).length;
+    const b = el('button', { type: 'button' }, name, el('span', { textContent: n }));
     b.dataset.id = id;
     b.setAttribute('aria-pressed', String(!id));
     return b;
@@ -101,8 +102,14 @@
       const vt = document.startViewTransition(apply);
       vt.finished.finally(() => tiles.forEach((t) => { t.style.viewTransitionName = ''; }));
     } else apply();
+    const on = $('[aria-pressed=true]', filters);
+    filters.scrollTo({ left: on.offsetLeft - (filters.clientWidth - on.offsetWidth) / 2, behavior: live ? 'smooth' : 'auto' });
   }
-  filters.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setFilter(b.dataset.id); });
+  filters.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+    const stuck = $('#filterbar').getBoundingClientRect().top <= header.offsetHeight + 1 && grid.getBoundingClientRect().top < 0;
+    setFilter(b.dataset.id, !stuck);
+    if (stuck) $('#projetos').scrollIntoView({ behavior: 'instant' }); // a nova lista começa do início
+  });
   $('#services').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) setFilter(a.dataset.filter, false); });
 
   // Prévias em vídeo tocam só quando estão na tela.
@@ -131,6 +138,7 @@
         node.style.setProperty('--max', Math.max(w, 420) + 'px');
         return node;
       })))));
+    $('#casePos').textContent = `${CASES.indexOf(c) + 1} de ${CASES.length}`;
     $('#caseNext strong').textContent = CASES[(CASES.indexOf(c) + 1) % CASES.length].title;
   }
   const inCase = (key) => $(`[data-key="${key}"]`, body);
@@ -200,10 +208,16 @@
   }
   $('#caseClose').addEventListener('click', leave);
   dialog.addEventListener('cancel', (e) => { e.preventDefault(); leave(); });
-  $('#caseNext').addEventListener('click', () => {
-    const next = CASES[(CASES.indexOf(current) + 1) % CASES.length];
-    history.replaceState(null, '', '#' + next.slug);
+  const step = (by) => {
+    history.replaceState(null, '', '#' + CASES[(CASES.indexOf(current) + by + CASES.length) % CASES.length].slug);
     route();
+  };
+  $('#caseNext').addEventListener('click', () => step(1));
+  $('#caseSkip').addEventListener('click', () => step(1));
+  $('#casePrev').addEventListener('click', () => step(-1));
+  dialog.addEventListener('keydown', (e) => {
+    if (e.target.closest('video')) return;
+    if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
   });
   addEventListener('popstate', route);
   if (CASES.some((c) => '#' + c.slug === location.hash)) route();
@@ -220,7 +234,7 @@
   menuBtn.addEventListener('click', () => menu(menuBtn.getAttribute('aria-expanded') !== 'true'));
   nav.addEventListener('click', (e) => { if (e.target.closest('a') && nav.classList.contains('is-open')) menu(false); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { menu(false); menuBtn.focus(); } });
-  matchMedia('(min-width: 761px)').addEventListener('change', (e) => { if (e.matches && nav.classList.contains('is-open')) menu(false); });
+  matchMedia('(min-width: 861px)').addEventListener('change', (e) => { if (e.matches && nav.classList.contains('is-open')) menu(false); });
 
   const sectionIO = new IntersectionObserver((entries) => entries.forEach((en) => {
     const link = $(`a[href="#${en.target.id}"]`, nav);
@@ -243,8 +257,37 @@
 
   const paintHeader = () => {
     header.classList.toggle('has-brand', scrollY > innerHeight * 0.9);
-    header.classList.toggle('is-solid', scrollY > (live ? $('#top').offsetHeight - 90 : 20));
+    header.classList.toggle('is-solid', scrollY > (live ? $('#top').offsetHeight - header.offsetHeight : 20));
   };
+  // Desce: o header sai. Sobe (ou recebe foco): volta.
+  let lastY = scrollY;
+  const showHeader = (on) => {
+    header.classList.toggle('is-away', !on);
+    document.body.classList.toggle('header-on', on);
+  };
+  showHeader(true);
+  header.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) showHeader(true); });
+  addEventListener('scroll', () => {
+    const y = scrollY;
+    if (nav.classList.contains('is-open')) return;
+    if (y < 60) showHeader(true);
+    else if (Math.abs(y - lastY) > 6) showHeader(y < lastY);
+    lastY = y;
+  }, { passive: true });
+
+  // Saltos longos (como pular a abertura) cortam em fusão em vez de rolar a página inteira.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (e.defaultPrevented || !live || !a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const target = $(a.getAttribute('href'));
+    if (!target || Math.abs(target.getBoundingClientRect().top) < innerHeight * 2.5) return;
+    e.preventDefault();
+    const jump = () => { target.scrollIntoView({ behavior: 'instant' }); lastY = scrollY; showHeader(true); paintHeader(); };
+    if (document.startViewTransition) document.startViewTransition(jump); else jump();
+    history.replaceState(null, '', a.getAttribute('href'));
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  });
   addEventListener('scroll', paintHeader, { passive: true });
   paintHeader();
 
@@ -321,7 +364,7 @@
   const phrase = $('#phrase'), foot = $('#foot'), kv = $('#kv'), frame = $('#kvFrame'), bar = $('#kvBar');
   const kvLayers = [...frame.children], kvSteps = [...$('#kvSteps').children], kvVideo = kvLayers[2];
   const FOCUS = [76.3, 34.7]; // ponto escuro no meio dos cachos
-  const T = { dive: 1.5, tunnel: [1.1, 3.6], phrase: [1.35, 2.5], phraseOut: [2.75, 3.05], frame: [3.7, 4.0], morphs: [[4.1, 4.8], [5.2, 6.0]], end: 6.4 };
+  const T = { dive: 1.5, tunnel: [1.1, 3.6], phrase: [1.3, 2.2], phraseOut: [2.75, 3.05], frame: [3.7, 4.0], morphs: [[4.1, 4.8], [5.2, 6.0]], end: 6.4 };
 
   const phraseText = el('p', { className: 'vh', textContent: phrase.textContent }); // leitores de tela recebem a frase inteira
   phrase.before(phraseText);
@@ -357,7 +400,7 @@
   });
   const TRAVEL = 1.7 + flying.length * STEP + 0.6;
 
-  let W = 0, H = 0, dpr = 1, S = 1, ox = 0, oy = 0, rects = [], dirty = true, shown = true;
+  let W = 0, H = 0, dpr = 1, S = 1, ox = 0, oy = 0, rects = [], text = { w: 0, h: 0 }, dirty = true, shown = true;
   const cam = { intro: 0, p: 0 };
 
   function resize() {
@@ -367,7 +410,8 @@
     S = Math.min((W * (W < 760 ? 0.98 : 0.72)) / LOGO.w, (H * 0.74) / LOGO.h);
     ox = (W - LOGO.w * S) / 2; oy = (H - LOGO.h * S) / 2;
     // A peça ocupa o espaço livre entre o menu e a legenda, em qualquer tela.
-    const top = 84, free = H - top - bar.offsetHeight - 56;
+    text = { w: phrase.offsetWidth, h: phrase.offsetHeight };
+    const top = header.offsetHeight, free = H - top - bar.offsetHeight - 56;
     frame.style.top = top + free / 2 + 'px';
     const maxW = W * (W < 760 ? 0.9 : 0.86), maxH = Math.min(free, H * 0.66);
     rects = [1012 / 1800, 1080 / 1440, 1920 / 768].map((r) => { const h = Math.min(maxH, maxW / r); return [h * r, h]; });
@@ -393,7 +437,7 @@
     }
   }
 
-  function drawTunnel(z) {
+  function drawTunnel(z, reading) {
     const base = Math.min(W, H) * (W < 760 ? 0.62 : 0.56);
     for (let i = flying.length - 1; i >= 0; i--) {
       const f = flying[i], gap = f.z - z;
@@ -401,7 +445,11 @@
       const s = 1 / gap, w = base * Math.sqrt(f.r) * s, h = w / f.r;
       const x = W / 2 + f.ax * (W * 0.56 + base * 0.3) * s, y = H / 2 + f.ay * (H * 0.54 + base * 0.3) * s;
       if (x + w / 2 < 0 || x - w / 2 > W || y + h / 2 < 0 || y - h / 2 > H) continue;
-      ctx.globalAlpha = (1 - span(gap, 1.5, 4)) ** 1.4;
+      // Enquanto há texto para ler, a peça que passa atrás dele escurece.
+      const overX = Math.min(x + w / 2, W / 2 + text.w / 2) - Math.max(x - w / 2, W / 2 - text.w / 2);
+      const overY = Math.min(y + h / 2, H / 2 + text.h / 2) - Math.max(y - h / 2, H / 2 - text.h / 2);
+      const behind = clamp(Math.min(overX, overY) / 50 + 0.5) * reading;
+      ctx.globalAlpha = (1 - span(gap, 1.5, 4)) ** 1.4 * (1 - 0.6 * behind);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.drawImage(f.img, x - w / 2, y - h / 2, w, h);
     }
@@ -414,7 +462,7 @@
     ctx.fillStyle = '#fff';
     const tp = span(v, ...T.tunnel);
     const z = TRAVEL * (1 - (1 - tp) ** 1.5) - (1 - span(v, 0.7, T.tunnel[0])) * 1.2;
-    if (v > 0.7 && tp < 1) drawTunnel(z);
+    if (v > 0.7 && tp < 1) drawTunnel(z, span(v, T.phrase[0], T.phrase[0] + 0.3) * (1 - span(v, ...T.phraseOut)));
     if (v < T.dive) drawLogo(span(v, 0, T.dive));
     ctx.globalAlpha = 1;
 
@@ -462,5 +510,5 @@
   resize();
   if (scrollY > 40) intro.progress(1); else intro.play();
   addEventListener('load', () => ScrollTrigger.refresh());
-  document.fonts.ready.then(() => ScrollTrigger.refresh());
+  document.fonts.ready.then(() => { resize(); ScrollTrigger.refresh(); });
 })();
